@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,23 +8,64 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const STORAGE_KEY = '@kaydedilen_iller';
 
 export default function DetayScreen({ route }) {
   const { il } = route.params;
+  const [kayitliMi, setKayitliMi] = useState(false);
 
-  // 1. حساب الكثافة السكانية (عدد السكان ÷ المساحة)
+  // التحقق عند فتح الشاشة هل هذه المحافظة محفوظة مسبقاً أم لا
+  useEffect(() => {
+    kayitDurumunuKontrolEt();
+  }, []);
+
+  const kayitDurumunuKontrolEt = async () => {
+    try {
+      const mevcutVeri = await AsyncStorage.getItem(STORAGE_KEY);
+      if (mevcutVeri !== null) {
+        const liste = JSON.parse(mevcutVeri);
+        const varMi = liste.some((item) => item.id === il.id);
+        setKayitliMi(varMi);
+      }
+    } catch (error) {
+      console.error('Okuma hatası:', error);
+    }
+  };
+
+  // دالة الحفظ أو الإزالة من المحفوظات
+  const kaydetVeyaCikar = async () => {
+    try {
+      const mevcutVeri = await AsyncStorage.getItem(STORAGE_KEY);
+      let liste = mevcutVeri ? JSON.parse(mevcutVeri) : [];
+
+      if (kayitliMi) {
+        // إزالة المحافظة من القائمة
+        liste = liste.filter((item) => item.id !== il.id);
+        setKayitliMi(false);
+      } else {
+        // إضافة المحافظة إلى القائمة
+        liste.push(il);
+        setKayitliMi(true);
+      }
+
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(liste));
+    } catch (error) {
+      console.error('Kaydetme hatası:', error);
+    }
+  };
+
   const nufusYogunlugu = il.area
     ? (il.population / il.area).toLocaleString('tr-TR', {
         maximumFractionDigits: 2,
       })
     : '0';
 
-  // 2. ترتيب الأقضية (districts) تنازلياً حسب عدد السكان
   const siraliIlceler = [...(il.districts || [])].sort(
     (a, b) => b.population - a.population
   );
 
-  // 3. تنفيذ القاعدة الإضافية رقم 9: زر المشاركة (Paylaş)
   const paylas = async () => {
     try {
       const mesaj =
@@ -89,11 +130,33 @@ export default function DetayScreen({ route }) {
         </View>
       </View>
 
-      {/* زر المشاركة (Ek Kural 9) */}
-      <TouchableOpacity style={styles.shareButton} onPress={paylas}>
-        <Ionicons name="share-social-outline" size={20} color="#fff" />
-        <Text style={styles.shareButtonText}>Paylaş</Text>
-      </TouchableOpacity>
+      {/* أزرار الحفظ والمشاركة */}
+      <View style={styles.buttonGroup}>
+        <TouchableOpacity
+          style={[
+            styles.actionButton,
+            { backgroundColor: kayitliMi ? '#dc3545' : '#007AFF' },
+          ]}
+          onPress={kaydetVeyaCikar}
+        >
+          <Ionicons
+            name={kayitliMi ? 'bookmark' : 'bookmark-outline'}
+            size={20}
+            color="#fff"
+          />
+          <Text style={styles.buttonText}>
+            {kayitliMi ? 'Kaydedilenlerden çıkar' : 'Kaydet'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.actionButton, { backgroundColor: '#28a745' }]}
+          onPress={paylas}
+        >
+          <Ionicons name="share-social-outline" size={20} color="#fff" />
+          <Text style={styles.buttonText}>Paylaş</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* قائمة الأقضية مرتبة حسب السكان */}
       <View style={styles.card}>
@@ -137,17 +200,19 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 15, color: '#555', fontWeight: '500' },
   value: { fontSize: 15, color: '#111', fontWeight: 'bold' },
-  shareButton: {
+  buttonGroup: {
+    gap: 10,
+    marginBottom: 14,
+  },
+  actionButton: {
     flexDirection: 'row',
-    backgroundColor: '#28a745',
     paddingVertical: 12,
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 14,
     elevation: 2,
   },
-  shareButtonText: {
+  buttonText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
