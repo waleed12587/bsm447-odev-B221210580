@@ -14,14 +14,20 @@ export default function ListeScreen({ navigation }) {
   const [iller, setIller] = useState([]);
   const [aramaMetni, setAramaMetni] = useState('');
   const [yukleniyor, setYukleniyor] = useState(true);
+  const [hata, setHata] = useState(null);
 
   useEffect(() => {
     verileriGetir();
   }, []);
 
   const verileriGetir = async () => {
+    setYukleniyor(true);
+    setHata(null);
     try {
       const response = await fetch('https://api.turkiyeapi.dev/v1/provinces');
+      if (!response.ok) {
+        throw new Error('Sunucu yanıt vermedi');
+      }
       const json = await response.json();
 
       const doguAnadoluIlleri = json.data.filter(
@@ -30,13 +36,12 @@ export default function ListeScreen({ navigation }) {
 
       setIller(doguAnadoluIlleri);
     } catch (error) {
-      console.error('Veri çekme hatası:', error);
+      setHata('Veriler yüklenemedi. İnternet bağlantınızı kontrol edin.');
     } finally {
       setYukleniyor(false);
     }
   };
 
-  // تصفية القائمة بناءً على نص البحث دون حساسية لحالة الأحرف (مع دعم الحروف التركية)
   const filtrelenmisIller = iller.filter((il) =>
     il.name
       .toLocaleLowerCase('tr-TR')
@@ -52,9 +57,21 @@ export default function ListeScreen({ navigation }) {
     );
   }
 
+  if (hata) {
+    return (
+      <View style={styles.center}>
+        <Ionicons name="cloud-offline-outline" size={48} color="#dc3545" />
+        <Text style={styles.errorText}>{hata}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={verileriGetir}>
+          <Text style={styles.retryButtonText}>Tekrar dene</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      {/* مربع البحث */}
+      {/* مربع البحث مع زر المسح */}
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color="#888" style={styles.searchIcon} />
         <TextInput
@@ -64,17 +81,30 @@ export default function ListeScreen({ navigation }) {
           onChangeText={setAramaMetni}
           autoCorrect={false}
         />
+        {aramaMetni.length > 0 && (
+          <TouchableOpacity onPress={() => setAramaMetni('')}>
+            <Ionicons name="close-circle" size={20} color="#888" />
+          </TouchableOpacity>
+        )}
       </View>
 
       <FlatList
         data={filtrelenmisIller}
         keyExtractor={(item) => item.id.toString()}
+        ListEmptyComponent={
+          <View style={styles.emptySearch}>
+            <Text style={styles.emptySearchText}>Sonuç bulunamadı</Text>
+          </View>
+        }
         renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.card}
             onPress={() => navigation.navigate('Detay', { il: item })}
           >
-            <Text style={styles.ilAdi}>{item.name}</Text>
+            <View style={styles.cardHeader}>
+              <Text style={styles.ilAdi}>{item.name}</Text>
+              <Ionicons name="chevron-forward" size={20} color="#007AFF" />
+            </View>
             <Text style={styles.bilgi}>Bölge: {item.region.tr}</Text>
             <Text style={styles.bilgi}>
               Nüfus: {item.population.toLocaleString('tr-TR')}
@@ -88,8 +118,22 @@ export default function ListeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f5f5', padding: 12 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
   loadingText: { marginTop: 10, fontSize: 16, color: '#555' },
+  errorText: {
+    marginTop: 12,
+    marginBottom: 16,
+    fontSize: 16,
+    color: '#dc3545',
+    textAlign: 'center',
+  },
+  retryButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  retryButtonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -101,6 +145,8 @@ const styles = StyleSheet.create({
   },
   searchIcon: { marginRight: 8 },
   searchInput: { flex: 1, height: 44, fontSize: 16, color: '#222' },
+  emptySearch: { alignItems: 'center', marginTop: 40 },
+  emptySearchText: { fontSize: 16, color: '#777' },
   card: {
     backgroundColor: '#fff',
     padding: 16,
@@ -108,6 +154,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     elevation: 2,
   },
-  ilAdi: { fontSize: 18, fontWeight: 'bold', color: '#222', marginBottom: 4 },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  ilAdi: { fontSize: 18, fontWeight: 'bold', color: '#222' },
   bilgi: { fontSize: 14, color: '#666', marginTop: 2 },
 });
