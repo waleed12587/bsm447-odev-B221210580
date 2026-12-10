@@ -10,17 +10,20 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+/* AsyncStorage üzerinde verilerin saklanacağı anahtar ismi */
 const STORAGE_KEY = '@kaydedilen_iller';
 
 export default function DetayScreen({ route }) {
+  /* Liste veya Kaydedilenler ekranından gönderilen il verisi alınıyor */
   const { il } = route.params;
   const [kayitliMi, setKayitliMi] = useState(false);
 
-  // التحقق عند فتح الشاشة هل هذه المحافظة محفوظة مسبقاً أم لا
+  /* Ekran açıldığında bu ilin daha önce kaydedilip kaydedilmediği kontrol ediliyor */
   useEffect(() => {
     kayitDurumunuKontrolEt();
   }, []);
 
+  /* Cihaz hafızasından kayıtlı illeri okuyup mevcut ili kontrol eden fonksiyon */
   const kayitDurumunuKontrolEt = async () => {
     try {
       const mevcutVeri = await AsyncStorage.getItem(STORAGE_KEY);
@@ -34,44 +37,48 @@ export default function DetayScreen({ route }) {
     }
   };
 
-  // دالة الحفظ أو الإزالة من المحفوظات
+  /* İli kalıcı hafızaya ekleyen veya hafızadan çıkaran fonksiyon */
   const kaydetVeyaCikar = async () => {
     try {
       const mevcutVeri = await AsyncStorage.getItem(STORAGE_KEY);
       let liste = mevcutVeri ? JSON.parse(mevcutVeri) : [];
 
       if (kayitliMi) {
-        // إزالة المحافظة من القائمة
+        /* İl zaten kayıtlıysa listeden çıkarılır */
         liste = liste.filter((item) => item.id !== il.id);
         setKayitliMi(false);
       } else {
-        // إضافة المحافظة إلى القائمة
+        /* İl kayıtlı değilse listeye eklenir */
         liste.push(il);
         setKayitliMi(true);
       }
 
+      /* Güncel liste JSON metnine dönüştürülerek AsyncStorage'a kaydedilir */
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(liste));
     } catch (error) {
       console.error('Kaydetme hatası:', error);
     }
   };
 
+  /* Nüfus yoğunluğu hesaplaması (Nüfus / Yüzölçümü) */
   const nufusYogunlugu = il.area
     ? (il.population / il.area).toLocaleString('tr-TR', {
         maximumFractionDigits: 2,
       })
     : '0';
 
+  /* İlçeler dizisinin kopyası alınıp nüfusa göre büyükten küçüğe sıralanıyor */
   const siraliIlceler = [...(il.districts || [])].sort(
     (a, b) => b.population - a.population
   );
 
+  /* Ek Kural 9: İl bilgilerini telefonun yerel paylaşım menüsüyle paylaşma */
   const paylas = async () => {
     try {
       const mesaj =
         `${il.name} (${il.region?.tr})\n` +
-        `Nüfus: ${il.population.toLocaleString('tr-TR')}\n` +
-        `Yüzölçümü: ${il.area.toLocaleString('tr-TR')} km²\n` +
+        `Nüfus: ${il.population?.toLocaleString('tr-TR')}\n` +
+        `Yüzölçümü: ${il.area?.toLocaleString('tr-TR')} km²\n` +
         `Nüfus Yoğunluğu: ${nufusYogunlugu} kişi/km²\n` +
         `Rakım: ${il.altitude} m`;
 
@@ -86,7 +93,7 @@ export default function DetayScreen({ route }) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* بطاقة المعلومات الأساسية */}
+      {/* İlin temel istatistik bilgilerini gösteren kart */}
       <View style={styles.card}>
         <Text style={styles.title}>{il.name}</Text>
         <Text style={styles.subtitle}>{il.region?.tr} Bölgesi</Text>
@@ -94,14 +101,14 @@ export default function DetayScreen({ route }) {
         <View style={styles.row}>
           <Text style={styles.label}>Nüfus:</Text>
           <Text style={styles.value}>
-            {il.population.toLocaleString('tr-TR')}
+            {il.population?.toLocaleString('tr-TR')}
           </Text>
         </View>
 
         <View style={styles.row}>
           <Text style={styles.label}>Yüzölçümü (Alan):</Text>
           <Text style={styles.value}>
-            {il.area.toLocaleString('tr-TR')} km²
+            {il.area?.toLocaleString('tr-TR')} km²
           </Text>
         </View>
 
@@ -130,7 +137,7 @@ export default function DetayScreen({ route }) {
         </View>
       </View>
 
-      {/* أزرار الحفظ والمشاركة */}
+      {/* Kaydet / Çıkar ve Paylaş butonları */}
       <View style={styles.buttonGroup}>
         <TouchableOpacity
           style={[
@@ -158,7 +165,7 @@ export default function DetayScreen({ route }) {
         </TouchableOpacity>
       </View>
 
-      {/* قائمة الأقضية مرتبة حسب السكان */}
+      {/* Nüfusa göre sıralanmış ilçeler listesi */}
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>
           İlçeler ({siraliIlceler.length}) - Nüfusa Göre Sıralı
@@ -170,7 +177,7 @@ export default function DetayScreen({ route }) {
               {index + 1}. {ilce.name}
             </Text>
             <Text style={styles.districtPop}>
-              {ilce.population.toLocaleString('tr-TR')}
+              {ilce.population?.toLocaleString('tr-TR')}
             </Text>
           </View>
         ))}

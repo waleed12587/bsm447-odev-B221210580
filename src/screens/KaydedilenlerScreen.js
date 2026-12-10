@@ -10,18 +10,20 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+/* AsyncStorage anahtarı (DetayScreen ile aynı olmalıdır) */
 const STORAGE_KEY = '@kaydedilen_iller';
 
 export default function KaydedilenlerScreen({ navigation }) {
   const [kaydedilenler, setKaydedilenler] = useState([]);
 
-  // قراءة البيانات في كل مرة ينتقل فيها المستخدم إلى هذا التبويب
+  /* Bu sekmeye her geçiş yapıldığında kayıtlı veriler yeniden okunur */
   useFocusEffect(
     useCallback(() => {
       kaydedilenleriGetir();
     }, [])
   );
 
+  /* AsyncStorage'dan kaydedilen illeri okuyan fonksiyon */
   const kaydedilenleriGetir = async () => {
     try {
       const veri = await AsyncStorage.getItem(STORAGE_KEY);
@@ -35,6 +37,7 @@ export default function KaydedilenlerScreen({ navigation }) {
     }
   };
 
+  /* Henüz hiçbir il kaydedilmemişse boş durum mesajı gösterilir */
   if (kaydedilenler.length === 0) {
     return (
       <View style={styles.emptyContainer}>
@@ -46,6 +49,7 @@ export default function KaydedilenlerScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
+      {/* Kaydedilen illeri listeleyen FlatList */}
       <FlatList
         data={kaydedilenler}
         keyExtractor={(item) => item.id.toString()}
@@ -57,7 +61,7 @@ export default function KaydedilenlerScreen({ navigation }) {
             <Text style={styles.ilAdi}>{item.name}</Text>
             <Text style={styles.bilgi}>Bölge: {item.region?.tr}</Text>
             <Text style={styles.bilgi}>
-              Nüfus: {item.population.toLocaleString('tr-TR')}
+              Nüfus: {item.population?.toLocaleString('tr-TR')}
             </Text>
           </TouchableOpacity>
         )}

@@ -11,15 +11,18 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 
 export default function ListeScreen({ navigation }) {
+  /* Uygulama durumlarını (State) tutan değişkenler */
   const [iller, setIller] = useState([]);
   const [aramaMetni, setAramaMetni] = useState('');
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState(null);
 
+  /* Ekran ilk açıldığında API'den verileri bir kez çeker */
   useEffect(() => {
     verileriGetir();
   }, []);
 
+  /* Türkiye API'den illeri çeken ve Doğu Anadolu bölgesini filtreleyen fonksiyon */
   const verileriGetir = async () => {
     setYukleniyor(true);
     setHata(null);
@@ -30,6 +33,7 @@ export default function ListeScreen({ navigation }) {
       }
       const json = await response.json();
 
+      /* Sadece Doğu Anadolu bölgesine ait iller filtreleniyor */
       const doguAnadoluIlleri = json.data.filter(
         (il) => il.region && il.region.tr.includes('Doğu Anadolu')
       );
@@ -42,12 +46,14 @@ export default function ListeScreen({ navigation }) {
     }
   };
 
+  /* Arama kutusuna yazılan metne göre büyük/küçük harf duyarsız filtreleme */
   const filtrelenmisIller = iller.filter((il) =>
     il.name
       .toLocaleLowerCase('tr-TR')
       .includes(aramaMetni.toLocaleLowerCase('tr-TR'))
   );
 
+  /* Veriler yüklenirken dönen yükleme göstergesi */
   if (yukleniyor) {
     return (
       <View style={styles.center}>
@@ -57,6 +63,7 @@ export default function ListeScreen({ navigation }) {
     );
   }
 
+  /* İnternet veya API hatası durumunda gösterilen hata ekranı */
   if (hata) {
     return (
       <View style={styles.center}>
@@ -71,7 +78,7 @@ export default function ListeScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      {/* مربع البحث مع زر المسح */}
+      {/* Arama kutusu ve temizleme butonu */}
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color="#888" style={styles.searchIcon} />
         <TextInput
@@ -88,6 +95,7 @@ export default function ListeScreen({ navigation }) {
         )}
       </View>
 
+      {/* Filtrelenmiş illeri listeleyen FlatList bileşeni */}
       <FlatList
         data={filtrelenmisIller}
         keyExtractor={(item) => item.id.toString()}
